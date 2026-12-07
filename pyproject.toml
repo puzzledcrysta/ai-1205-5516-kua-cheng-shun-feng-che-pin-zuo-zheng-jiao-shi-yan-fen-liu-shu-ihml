@@ -1,0 +1,13 @@
+[build-system]
+requires = []
+build-backend = ""
+
+[project]
+name = "carpool-ab-arbiter"
+version = "0.1.0"
+description = "Intercity carpool orthogonal experiment router, SRM detector, CUPED estimator, and no-show circuit breaker"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+carpool-ab-arbiter = "carpool_ab_arbiter.cli:cli_main"

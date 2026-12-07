@@ -1,0 +1,21 @@
+[
+  {
+    "request_id": "ride_req_301",
+    "passenger_id": "pax_10086",
+    "corridor": "BJ-TJ",
+    "assign_ts": 1733371200,
+    "seats_requested": 2,
+    "overrides": []
+  },
+  {
+    "request_id": "ride_req_302",
+    "passenger_id": "pax_20042",
+    "corridor": "SH-SZ",
+    "assign_ts": 1733371500,
+    "seats_requested": 1,
+    "overrides": [
+      {"rule_id": "corridor_vip", "scope": "corridor", "target_arm": "treat_dynamic_split", "layer_id": "layer_seat_pricing"},
+      {"rule_id": "pax_pin", "scope": "passenger", "target_arm": "control_base", "layer_id": "layer_seat_pricing"}
+    ]
+  }
+]

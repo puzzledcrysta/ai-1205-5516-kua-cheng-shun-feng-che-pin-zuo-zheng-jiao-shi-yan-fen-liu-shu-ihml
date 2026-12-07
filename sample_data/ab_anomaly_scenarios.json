@@ -1,0 +1,27 @@
+{
+  "noshow_spike_telemetry": {
+    "layer_id": "layer_seat_pricing",
+    "arm_id": "treat_dynamic_split",
+    "completed_rides": 150,
+    "noshow_rides": 36,
+    "reason": "intercity_pickup_noshow_spike"
+  },
+  "srm_skew_counts": {
+    "layer_id": "layer_seat_pricing",
+    "observed_counts": {
+      "control_base": 6200,
+      "treat_dynamic_split": 2400,
+      "treat_early_bird": 1400
+    }
+  },
+  "cuped_leaky_and_offset": {
+    "assign_ts": 1733371200,
+    "observations": [
+      {"trip_id": "t1", "arm_id": "control_base", "post_fare_cents": 100042.0, "pre_fare_cents": 100040.0, "covariate_ts": 1733200000},
+      {"trip_id": "t2", "arm_id": "control_base", "post_fare_cents": 100058.0, "pre_fare_cents": 100055.0, "covariate_ts": 1733250000},
+      {"trip_id": "t3", "arm_id": "control_base", "post_fare_cents": 100090.0, "pre_fare_cents": 100080.0, "covariate_ts": 1733400000},
+      {"trip_id": "t4", "arm_id": "treat_dynamic_split", "post_fare_cents": 100064.0, "pre_fare_cents": 100048.0, "covariate_ts": 1733210000},
+      {"trip_id": "t5", "arm_id": "treat_dynamic_split", "post_fare_cents": 100072.0, "pre_fare_cents": 100056.0, "covariate_ts": 1733260000}
+    ]
+  }
+}

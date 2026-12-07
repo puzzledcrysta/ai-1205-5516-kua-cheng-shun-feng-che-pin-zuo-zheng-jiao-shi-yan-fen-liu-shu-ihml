@@ -1,0 +1,9 @@
+{
+  "service": "carpool_ab_arbiter",
+  "total_bps_capacity": 10000,
+  "srm_chi2_critical": 10.8276,
+  "noshow_trip_threshold": 0.12,
+  "noshow_min_samples": 20,
+  "cuped_eps": 1e-9,
+  "default_corridors": ["BJ-TJ", "SH-SZ", "GZ-ZH", "CD-CQ"]
+}

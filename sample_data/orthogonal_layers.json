@@ -1,0 +1,21 @@
+[
+  {
+    "layer_id": "layer_seat_pricing",
+    "layer_order": 1,
+    "salt": "salt_seat_pricing_2026",
+    "arms": [
+      {"arm_id": "control_base", "low_bps": 0, "high_bps": 5000, "is_baseline": true, "logit_bias": 0.0},
+      {"arm_id": "treat_dynamic_split", "low_bps": 5000, "high_bps": 8000, "is_baseline": false, "logit_bias": 0.15},
+      {"arm_id": "treat_early_bird", "low_bps": 8000, "high_bps": 10000, "is_baseline": false, "logit_bias": -0.05}
+    ]
+  },
+  {
+    "layer_id": "layer_detour_match",
+    "layer_order": 2,
+    "salt": "salt_detour_match_2026",
+    "arms": [
+      {"arm_id": "detour_control", "low_bps": 0, "high_bps": 6000, "is_baseline": true, "logit_bias": 0.0},
+      {"arm_id": "detour_tight_radius", "low_bps": 6000, "high_bps": 10000, "is_baseline": false, "logit_bias": 0.10}
+    ]
+  }
+]
