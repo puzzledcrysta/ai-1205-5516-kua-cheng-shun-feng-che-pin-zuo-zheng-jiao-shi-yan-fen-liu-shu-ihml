@@ -29,6 +29,10 @@ class LayerDirective:
     tripped_arms: list[str] = field(default_factory=list)
     winning_rule_id: str = "HASH_BUCKET_DEFAULT"
     conflict_notes: list[str] = field(default_factory=list)
+    # True when the winning rule is a breaker block: the effective arm is the
+    # layer baseline and the ledger must account it as a breaker fallback even
+    # though ``forced_arm`` is the (non-tripped) baseline arm itself.
+    breaker_fallback: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -39,6 +43,7 @@ class LayerDirective:
             "tripped_arms": list(self.tripped_arms),
             "winning_rule_id": self.winning_rule_id,
             "conflict_notes": list(self.conflict_notes),
+            "breaker_fallback": self.breaker_fallback,
         }
 
 

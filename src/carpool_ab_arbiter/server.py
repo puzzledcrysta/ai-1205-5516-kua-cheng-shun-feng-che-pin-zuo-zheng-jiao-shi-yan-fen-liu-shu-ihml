@@ -22,6 +22,7 @@ AB_ROUTES: list[dict[str, str]] = [
     {"method": "GET", "path": "/ab/registry/active", "summary": "Active orthogonal layers and tripped arms"},
     {"method": "POST", "path": "/ab/registry/publish", "summary": "Publish/update layer allocations summing to 10000 bps"},
     {"method": "POST", "path": "/ab/route/assign", "summary": "Assign intercity carpool ride across orthogonal layers"},
+    {"method": "GET", "path": "/ab/route/decision", "summary": "Look up one order's confirmed exposure decision (replayable)"},
     {"method": "POST", "path": "/ab/srm/evaluate", "summary": "Run Chi-square & G-test SRM evaluation"},
     {"method": "POST", "path": "/ab/breaker/evaluate", "summary": "Evaluate arm no-show guardrail and trip if exceeded"},
     {"method": "POST", "path": "/ab/cuped/estimate", "summary": "Run CUPED fare lift estimator with causal covariate guard"},
@@ -86,16 +87,34 @@ def build_arbiter_handler(engine: CarpoolAbEngine) -> type[BaseHTTPRequestHandle
                         },
                     )
                     return
+                if path == "/ab/route/decision":
+                    rid = (qs.get("request_id") or [None])[0]
+                    chash = (qs.get("config_hash") or [None])[0]
+                    if not rid:
+                        self._emit(HTTPStatus.BAD_REQUEST, False, {"error_code": "MISSING_REQUEST_ID"})
+                        return
+                    replay = engine.replay_decision(rid, config_hash=chash)
+                    if replay is None:
+                        self._emit(HTTPStatus.NOT_FOUND, False, {"error_code": "DECISION_NOT_FOUND", "request_id": rid})
+                        return
+                    self._emit(HTTPStatus.OK, True, replay)
+                    return
                 if path == "/ab/ledger/records":
                     lim = int((qs.get("limit") or ["50"])[0])
                     corridor = (qs.get("corridor") or [None])[0]
+                    request_id = (qs.get("request_id") or [None])[0]
                     self._emit(
                         HTTPStatus.OK,
                         True,
                         {
                             "summary": engine.ledger.summarize(limit=lim).to_dict(),
                             "corridors": engine.ledger.corridor_breakdown(),
-                            "entries": [e.to_dict() for e in engine.ledger.list_entries(limit=lim, corridor=corridor)],
+                            "entries": [
+                                e.to_dict()
+                                for e in engine.ledger.list_entries(
+                                    limit=lim, corridor=corridor, request_id=request_id
+                                )
+                            ],
                         },
                     )
                     return

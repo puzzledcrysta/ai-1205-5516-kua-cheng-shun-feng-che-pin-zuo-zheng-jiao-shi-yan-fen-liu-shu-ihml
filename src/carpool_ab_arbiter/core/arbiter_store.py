@@ -71,10 +71,48 @@ _TABLES = (
         config_hash TEXT NOT NULL,
         cache_epoch INTEGER NOT NULL,
         assignments_json TEXT NOT NULL,
-        created_ms INTEGER NOT NULL
+        created_ms INTEGER NOT NULL,
+        decision_status TEXT NOT NULL DEFAULT 'CONFIRMED',
+        computed_ms INTEGER NOT NULL DEFAULT 0,
+        adjudication TEXT NOT NULL DEFAULT ''
     )
     """,
 )
+
+# Columns added after the initial ledger schema.  Existing databases are
+# migrated in-place so an old WAL file keeps working after an upgrade.
+_LEDGER_MIGRATED_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("decision_status", "TEXT NOT NULL DEFAULT 'CONFIRMED'"),
+    ("computed_ms", "INTEGER NOT NULL DEFAULT 0"),
+    ("adjudication", "TEXT NOT NULL DEFAULT ''"),
+)
+
+_LEDGER_DECISION_INDEX = "idx_ab_decision_request_config"
+_LEDGER_REQUEST_INDEX = "idx_ab_decision_request"
+
+
+def _migrate_ledger_schema(conn: sqlite3.Connection) -> None:
+    """Add post-release ledger columns and indexes without touching existing rows."""
+    existing = {str(row[1]) for row in conn.execute("PRAGMA table_info(ab_decision_ledger)")}
+    for column, ddl in _LEDGER_MIGRATED_COLUMNS:
+        if column not in existing:
+            conn.execute(f"ALTER TABLE ab_decision_ledger ADD COLUMN {column} {ddl}")
+    try:
+        conn.execute(
+            f"CREATE UNIQUE INDEX IF NOT EXISTS {_LEDGER_DECISION_INDEX} "
+            "ON ab_decision_ledger (request_id, config_hash)"
+        )
+    except sqlite3.IntegrityError:
+        # A legacy database may already hold duplicate (request, config) rows;
+        # keep operating with a non-unique index rather than failing to open.
+        conn.execute(
+            f"CREATE INDEX IF NOT EXISTS {_LEDGER_DECISION_INDEX} "
+            "ON ab_decision_ledger (request_id, config_hash)"
+        )
+    conn.execute(
+        f"CREATE INDEX IF NOT EXISTS {_LEDGER_REQUEST_INDEX} "
+        "ON ab_decision_ledger (request_id, ledger_seq)"
+    )
 
 
 def _open_conn(cfg: ArbiterStoreConfig) -> sqlite3.Connection:
@@ -84,6 +122,7 @@ def _open_conn(cfg: ArbiterStoreConfig) -> sqlite3.Connection:
     conn.execute("PRAGMA synchronous=NORMAL")
     for ddl in _TABLES:
         conn.execute(ddl)
+    _migrate_ledger_schema(conn)
     return conn
 
 

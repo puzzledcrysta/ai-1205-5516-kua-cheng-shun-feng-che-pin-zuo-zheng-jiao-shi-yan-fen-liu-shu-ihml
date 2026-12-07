@@ -57,8 +57,13 @@ def arbitrate_layer_directives(
         # Sort strictly descending by precedence, then ascending rule_id & arm_id for total determinism
         candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
 
+        breaker_fallback = False
         if candidates:
-            top_rank, win_rule, win_arm, _ = candidates[0]
+            top_rank, win_rule, win_arm, win_scope = candidates[0]
+            # A breaker block always resolves to the layer baseline.  Flag it so
+            # the assignment lands in the ledger as a breaker fallback even
+            # though the forced baseline arm itself is not in the tripped set.
+            breaker_fallback = win_scope == "breaker_trip"
             notes: list[str] = []
             for rank, r_id, t_arm, sc in candidates[1:]:
                 notes.append(f"suppressed:{r_id}({sc},rank={rank})->{t_arm}_by_{win_rule}(rank={top_rank})")
@@ -77,6 +82,7 @@ def arbitrate_layer_directives(
                 tripped_arms=tripped_arms,
                 winning_rule_id=win_rule,
                 conflict_notes=notes,
+                breaker_fallback=breaker_fallback,
             )
         )
 

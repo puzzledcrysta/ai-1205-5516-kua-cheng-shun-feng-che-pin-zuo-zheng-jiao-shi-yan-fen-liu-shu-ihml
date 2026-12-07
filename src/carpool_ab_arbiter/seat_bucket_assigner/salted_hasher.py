@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Sequence
+import time
+from typing import Any, Sequence
 
 from carpool_ab_arbiter.carpool_exp_registry.contracts import ArmBucketSpec, ExperimentLayerSpec, RegistrySnapshot
 from carpool_ab_arbiter.core import BucketBoundaryError
@@ -37,6 +38,7 @@ def assign_ride_across_layers(
     route_plan: LayerRoutePlan,
     cache_epoch: int = 1,
     served_from_cache: bool = False,
+    computed_ms: int | None = None,
 ) -> RideBucketDecision:
     layer_map: dict[str, ExperimentLayerSpec] = {ly.layer_id: ly for ly in snapshot.layers}
     assignments: list[LayerBucketAssignment] = []
@@ -48,7 +50,7 @@ def assign_ride_across_layers(
         tripped_set = set(directive.tripped_arms)
 
         if directive.forced_arm is not None:
-            if directive.forced_arm in tripped_set:
+            if directive.forced_arm in tripped_set or directive.breaker_fallback:
                 selected = baseline_id
                 mode = "BREAKER_TRIPPED_OVERRIDE_TO_BASELINE"
                 tripped_fb = True
@@ -86,4 +88,33 @@ def assign_ride_across_layers(
         cache_epoch=cache_epoch,
         served_from_cache=served_from_cache,
         assignments=assignments,
+        computed_ms=int(computed_ms if computed_ms is not None else time.time() * 1000),
+    )
+
+
+def rebuild_decision_from_ledger(entry: Any, served_from_cache: bool = True) -> RideBucketDecision:
+    """Rehydrate a persisted exposure decision so a confirmed order can be replayed."""
+    assignments = [
+        LayerBucketAssignment(
+            layer_id=str(a.get("layer_id")),
+            bucket_bps=int(a.get("bucket_bps", 0)),
+            selected_arm=str(a.get("selected_arm")),
+            assignment_mode=str(a.get("assignment_mode", "")),
+            was_tripped_fallback=bool(a.get("was_tripped_fallback", False)),
+            winning_rule_id=str(a.get("winning_rule_id", "")),
+        )
+        for a in entry.assignments
+    ]
+    return RideBucketDecision(
+        request_id=entry.request_id,
+        passenger_id=entry.passenger_id,
+        corridor=entry.corridor,
+        global_config_hash=entry.config_hash,
+        cache_epoch=entry.cache_epoch,
+        served_from_cache=served_from_cache,
+        assignments=assignments,
+        decision_status=entry.decision_status,
+        computed_ms=entry.computed_ms,
+        adjudication=entry.adjudication,
+        replayed=True,
     )

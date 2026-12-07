@@ -14,6 +14,9 @@ class AbLedgerEntry:
     cache_epoch: int
     assignments: list[dict[str, Any]]
     created_ms: int
+    decision_status: str = "CONFIRMED"
+    computed_ms: int = 0
+    adjudication: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -25,6 +28,9 @@ class AbLedgerEntry:
             "cache_epoch": self.cache_epoch,
             "assignments": [dict(a) for a in self.assignments],
             "created_ms": self.created_ms,
+            "decision_status": self.decision_status,
+            "computed_ms": self.computed_ms,
+            "adjudication": self.adjudication,
         }
 
 
@@ -41,4 +47,22 @@ class AbLedgerSummary:
             "tripped_fallbacks": self.tripped_fallbacks,
             "distinct_config_hashes": list(self.distinct_config_hashes),
             "arm_exposure_counts": dict(self.arm_exposure_counts),
+        }
+
+
+@dataclass(frozen=True)
+class DecisionRecord:
+    """Result of an exposure-decision write.
+
+    ``created`` is False for concurrent retries and replayed reads so callers can
+    tell whether this call actually added an exposure to the ledger.
+    """
+
+    entry: AbLedgerEntry
+    created: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            **self.entry.to_dict(),
+            "created": self.created,
         }

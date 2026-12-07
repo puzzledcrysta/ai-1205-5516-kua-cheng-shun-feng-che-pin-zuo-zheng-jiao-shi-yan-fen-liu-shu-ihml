@@ -25,7 +25,8 @@ PYTHONPATH=src python3 -m carpool_ab_arbiter.server
 - `GET /ab/registry/active`：查看正交实验分层配置与当前熔断实验臂
 - `POST /ab/registry/publish`：校验半开区间 `[low_bps, high_bps)` 与精确 `10000 bps` 预算并发布层级配置
 - `POST /ab/route/assign`：执行优先级仲裁与加盐哈希分流，写入决策台账
+- `GET /ab/route/decision`：按 `request_id`（可选 `config_hash`）回查并重领已确认的曝光决定
 - `POST /ab/srm/evaluate`：执行卡方 / G-test SRM 检验与零曝光护栏
 - `POST /ab/breaker/evaluate`：评估实验臂爽约率并自动熔断回退基线
 - `POST /ab/cuped/estimate`：执行前验协变量防泄漏过滤与 Welford CUPED 收益评估
-- `GET /ab/ledger/records`：查询 SQLite WAL 分流台账与走廊暴露分布
+- `GET /ab/ledger/records`：查询 SQLite WAL 分流台账与走廊暴露分布（支持 `request_id` / `corridor` 过滤）

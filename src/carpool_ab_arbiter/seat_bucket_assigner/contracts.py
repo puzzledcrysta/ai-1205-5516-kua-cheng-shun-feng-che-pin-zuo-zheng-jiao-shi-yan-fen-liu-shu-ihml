@@ -33,6 +33,10 @@ class RideBucketDecision:
     cache_epoch: int
     served_from_cache: bool
     assignments: list[LayerBucketAssignment] = field(default_factory=list)
+    decision_status: str = "CONFIRMED"
+    computed_ms: int = 0
+    adjudication: str = ""
+    replayed: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -43,4 +47,8 @@ class RideBucketDecision:
             "cache_epoch": self.cache_epoch,
             "served_from_cache": self.served_from_cache,
             "assignments": [a.to_dict() for a in self.assignments],
+            "decision_status": self.decision_status,
+            "computed_ms": self.computed_ms,
+            "adjudication": self.adjudication,
+            "replayed": self.replayed,
         }

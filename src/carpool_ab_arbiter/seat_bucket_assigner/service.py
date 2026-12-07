@@ -12,11 +12,24 @@ class SeatBucketAssignerService:
     def __init__(self) -> None:
         self._active_hash: str | None = None
         self._cache_epoch: int = 0
-        self._decision_cache: dict[tuple[str, str], RideBucketDecision] = {}
+        self._decision_cache: dict[tuple[str, str, str], RideBucketDecision] = {}
+        self._rule_attribution: str = ""
 
     @property
     def cache_epoch(self) -> int:
         return self._cache_epoch
+
+    def bind_rule_attribution(self, rule_signature: str) -> None:
+        """Attach the active rule set to the assignment cache key.
+
+        A rule update (new/changed overrides) invalidates prior attributions even
+        when the passenger still hashes into the same bucket arm; the ledger then
+        records which rule this *order* matched.
+        """
+        if self._rule_attribution != rule_signature:
+            self._decision_cache.clear()
+            self._rule_attribution = rule_signature
+            self._cache_epoch += 1
 
     def invalidate_on_config_hash(self, global_config_hash: str) -> bool:
         if self._active_hash != global_config_hash:
@@ -33,12 +46,19 @@ class SeatBucketAssignerService:
         corridor: str,
         snapshot: RegistrySnapshot,
         route_plan: LayerRoutePlan,
+        computed_ms: int | None = None,
     ) -> RideBucketDecision:
         self.invalidate_on_config_hash(snapshot.global_config_hash)
         directive_sig = "|".join(
-            f"{d.layer_id}:{d.forced_arm}:{','.join(d.tripped_arms)}" for d in route_plan.directives
+            f"{d.layer_id}:{d.forced_arm}:{d.winning_rule_id}:{int(d.breaker_fallback)}:"
+            f"{','.join(d.tripped_arms)}"
+            for d in route_plan.directives
         )
-        key = (snapshot.global_config_hash, f"{passenger_id}:{corridor}:{directive_sig}")
+        key = (
+            snapshot.global_config_hash,
+            self._rule_attribution,
+            f"{passenger_id}:{corridor}:{directive_sig}",
+        )
         hit = self._decision_cache.get(key)
         if hit is not None:
             return RideBucketDecision(
@@ -49,6 +69,10 @@ class SeatBucketAssignerService:
                 cache_epoch=self._cache_epoch,
                 served_from_cache=True,
                 assignments=hit.assignments,
+                decision_status=hit.decision_status,
+                computed_ms=hit.computed_ms,
+                adjudication=hit.adjudication,
+                replayed=hit.replayed,
             )
 
         decision = assign_ride_across_layers(
@@ -59,6 +83,7 @@ class SeatBucketAssignerService:
             route_plan=route_plan,
             cache_epoch=self._cache_epoch,
             served_from_cache=False,
+            computed_ms=computed_ms,
         )
         self._decision_cache[key] = decision
         return decision
